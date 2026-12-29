@@ -31,7 +31,7 @@ TimelineExport to Sheets
 Run Locally
 
 1. Clone the repository:bash
-git clone https://github.com/IAMSahilSakolkar/YOUR_REPO_NAME.git
+git clone https://github.com/IAMSahilSakolkar/language-of-love.git
 cd YOUR_REPO_NAME
 Use code with caution.
 2. Install dependencies and start the dev server:bash
