@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>The Language of Love — 3D Typographic Peony-Rose</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #030306; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
+    canvas { display: block; }
+    #hud {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(12, 12, 18, 0.85); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 10px 18px; border-radius: 999px; font-size: 13px;
+    }
+    button {
+      background: rgba(255, 77, 139, 0.25); border: 1px solid #ff4d8b;
+      color: #ffe0eb; padding: 5px 14px; border-radius: 999px; cursor: pointer;
+    }
+    button:hover { background: rgba(255, 77, 139, 0.45); }
+    input[type=range] { width: 200px; accent-color: #ff4d8b; cursor: pointer; }
+        #tooltip {
+      position: fixed;
+      pointer-events: none;
+      display: none;
+      background: rgba(14, 14, 22, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 77, 139, 0.65);
+      border-radius: 10px;
+      padding: 8px 14px;
+      color: #fff;
+      font-size: 13px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      z-index: 20;
+      transform: translate(14px, 14px);
+    }
+    #tooltip .phrase { font-size: 16px; font-weight: 600; color: #ffd6e0; }
+    #tooltip .lang { font-size: 11px; color: #ff85a1; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+  </style>
+     <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ... rest of your flower code ...
+  </script>
+</head>
+<body>
+    <div id="tooltip"></div>
+  <div id="hud">
+    <button id="replay">Replay 30s</button>
+    <input id="slider" type="range" min="0" max="30" step="0.05" value="0" />
+    <span id="timer">0.0s / 30.0s</span>
+  </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const LANGUAGE_DATA = [
+      ["I love you", "English"], ["Te amo", "Spanish"], ["Je t'aime", "French"],
+      ["Ich liebe dich", "German"], ["Ti amo", "Italian"], ["Eu te amo", "Portuguese"],
+      ["Я люблю тебя", "Russian"], ["愛してる", "Japanese"], ["사랑해", "Korean"],
+      ["我爱你", "Mandarin (Simplified)"], ["我愛你", "Mandarin (Traditional)"], ["أحبك", "Arabic"],
+      ["मैं तुमसे प्यार करता हूँ", "Hindi"], ["আমি তোমাকে ভালোবাসি", "Bengali"], ["میں تم سے پیار کرتا ہوں", "Urdu"],
+      ["Seni seviyorum", "Turkish"], ["Kocham Cię", "Polish"], ["Ik hou van jou", "Dutch"],
+      ["Jag älskar dig", "Swedish"], ["Jeg elsker deg", "Norwegian"], ["Jeg elsker dig", "Danish"],
+      ["Minä rakastan sinua", "Finnish"], ["Σ' αγαπώ", "Greek"], ["אני אוהב אותך", "Hebrew"],
+      ["ฉันรักคุณ", "Thai"], ["Anh yêu em", "Vietnamese"], ["Aku cinta kamu", "Indonesian"],
+      ["Mahal kita", "Tagalog"], ["Nakupenda", "Swahili"], ["Ngiyakuthanda", "Zulu"],
+      ["Ke a go rata", "Setswana"], ["Ina son ku", "Hausa"], ["Mo nifẹ rẹ", "Yoruba"],
+      ["A hụrụ m gị n'anya", "Igbo"], ["Mi amas vin", "Esperanto"], ["Te iubesc", "Romanian"],
+      ["Szeretlek", "Hungarian"], ["Miluji tě", "Czech"], ["Ľúbim ťa", "Slovak"],
+      ["Volim te", "Croatian"], ["Ljubim te", "Slovenian"], ["Обичам те", "Bulgarian"],
+      ["Те сакам", "Macedonian"], ["Јас те сакам", "Serbian"], ["Es tevi mīlu", "Latvian"],
+      ["Aš tave myliu", "Lithuanian"], ["Ma armastan sind", "Estonian"], ["Ég elska þig", "Icelandic"],
+      ["Tá grá agam duit", "Irish"], ["Rwy'n dy garu di", "Welsh"], ["Tha gaol agam ort", "Scottish Gaelic"],
+      ["T'estimo", "Catalan"], ["Maite zaitut", "Basque"], ["Quérote", "Galician"],
+      ["Я тебе кохаю", "Ukrainian"], ["Я цябе кахаю", "Belarusian"], ["მიყვარხარ", "Georgian"],
+      ["Ես քեզ սիրում եմ", "Armenian"], ["Mən səni sevirəm", "Azerbaijani"], ["Мен сені жақсы көремін", "Kazakh"],
+      ["Men seni sevaman", "Uzbek"], ["Мен сени сүйөм", "Kyrgyz"], ["Ман туро дӯст медорам", "Tajik"],
+      ["Би чамд хайртай", "Mongolian"], ["म तिमीलाई माया गर्छु", "Nepali"], ["මම ඔයාට ආදරෙයි", "Sinhala"],
+      ["நான் உன்னை காதலிக்கிறேன்", "Tamil"], ["నేను నిన్ను ప్రేమిస్తున్నాను", "Telugu"], ["ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "Kannada"],
+      ["ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "Malayalam"], ["मी तुझ्यावर प्रेम करतो", "Marathi"], ["હું તને પ્રેમ કરું છું", "Gujarati"],
+      ["ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "Punjabi"], ["مە سېنى ياخشى كۆرىمەن", "Uyghur"], ["زه تا سره مینه لرم", "Pashto"],
+      ["دوستت دارم", "Persian"], ["خۆشم دەوێیت", "Kurdish"], ["ချစ်တယ်", "Burmese"],
+      ["ខ្ញុំស្រឡាញ់អ្នក", "Khmer"], ["ຂ້ອຍຮັກເຈົ້າ", "Lao"], ["ང་ཁྱོད་ལ་དགའ་པོ་ཡོད", "Tibetan"],
+      ["Аз ти се обяснявам в любов", "Bulgarian (Formal)"], ["Inħobbok", "Maltese"], ["Ech hunn dech gär", "Luxembourgish"],
+      ["Ik hâld fan dy", "Frisian"], ["Mi te amo", "Aragonese"], ["Amo-te", "Galician-Portuguese"],
+      ["Ti vogghiu beni", "Sicilian"], ["T'amu", "Corsican"], ["M'agapás", "Cypriot Greek"],
+      ["Ndagukunda", "Kinyarwanda"], ["Nkwagala", "Luganda"], ["Ndinokuda", "Shona"],
+      ["Ngiyakutsandza", "Swati"], ["Ke a u rata", "Sesotho"], ["Ek is lief vir jou", "Afrikaans"],
+      ["Tiako ianao", "Malagasy"], ["Aloha wau iā ʻoe", "Hawaiian"], ["Aroha ahau ki a koe", "Māori"],
+      ["Ou te alofa ia te oe", "Samoan"], ["ʻOku ou ʻofa atu", "Tongan"], ["Au domoni iko", "Fijian"],
+      ["Saya cintakan awak", "Malay"], ["Kulo tresno sampeyan", "Javanese"], ["Abdi bogoh ka anjeun", "Sundanese"],
+      ["Palangga ta ikaw", "Hiligaynon"], ["Gihigugma ko ikaw", "Cebuano"], ["Ay-ayaten ka", "Ilocano"],
+      ["Kaluguran daka", "Kapampangan"], ["Iniibig kita", "Filipino"], ["Мин сине яратам", "Tatar"],
+      ["Эпӗ сана юрататӑп", "Chuvash"], ["Со хьо веза", "Chechen"]
+    ];
+    const PHRASES = LANGUAGE_DATA.map((d) => d[0]);
+
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030306);
+    scene.fog = new THREE.FogExp2(0x030306, 0.04);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.enabled = false;
+
+    const cols = 8, rows = Math.ceil(PHRASES.length / cols), cellW = 512, cellH = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = cols * cellW;
+    canvas.height = rows * cellH;
+    const ctx = canvas.getContext('2d');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    PHRASES.forEach((txt, i) => {
+      const cx = (i % cols) * cellW + cellW / 2;
+      const cy = Math.floor(i / cols) * cellH + cellH / 2;
+      ctx.font = '600 32px system-ui, sans-serif';
+      ctx.shadowColor = 'rgba(255, 160, 195, 0.7)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(txt, cx, cy, cellW - 24);
+    });
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const TOTAL = 23000;
+    const quadGeo = new THREE.PlaneGeometry(0.36, 0.045);
+    const uvOffsets = new Float32Array(TOTAL * 2);
+    for (let i = 0; i < TOTAL; i++) {
+      const pIdx = i % PHRASES.length;
+      uvOffsets[i * 2] = (pIdx % cols) / cols;
+      uvOffsets[i * 2 + 1] = 1.0 - (Math.floor(pIdx / cols) + 1) / rows;
+    }
+    quadGeo.setAttribute('aUvOffset', new THREE.InstancedBufferAttribute(uvOffsets, 2));
+
+    const mat = new THREE.MeshBasicMaterial({
+      map: texture, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uScale = { value: new THREE.Vector2(1 / cols, 1 / rows) };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aUvOffset;\nuniform vec2 uScale;\nvarying vec2 vUv2;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvUv2 = uv * uScale + aUvOffset;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vUv2;')
+        .replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vUv2);');
+    };
+
+    const flower = new THREE.InstancedMesh(quadGeo, mat, TOTAL);
+    const mirror = new THREE.InstancedMesh(quadGeo, mat, TOTAL);
+    flower.frustumCulled = mirror.frustumCulled = false;
+
+    const items = [];
+    const petalsPerLayer = new Array(3, 4, 4, 5, 5, 5, 5, 5, 6);
+    const layers = petalsPerLayer.length;
+    let ptr = 0;
+
+    for (let l = 0; l < layers; l++) {
+      const count = petalsPerLayer[l], lr = l / (layers - 1);
+      for (let p = 0; p < count; p++) {
+        const angle = (p / count) * Math.PI * 2 + l * 1.15;
+        for (let q = 0; q < 400; q++, ptr++) {
+          const c = new THREE.Color('#ffd6e0').lerp(new THREE.Color('#ff4d8b'), lr);
+          items.push({
+            type: 'petal', u: Math.random() * 2 - 1, v: Math.pow(Math.random(), 0.85),
+            l, p, count, angle, color: c, seed: Math.random(),
+            scatter: new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 7 + 0.5, (Math.random() - 0.5) * 9)
+          });
+        }
+      }
+    }
+    while (ptr < TOTAL) {
+      const isStem = ptr < 18800;
+      const isCenter = !isStem && ptr < 20400;
+      const c = isStem ? new THREE.Color('#38b000') : (isCenter ? new THREE.Color('#ffc777') : new THREE.Color('#52b788'));
+      items.push({
+        type: isStem ? 'stem' : (isCenter ? 'center' : 'leaf'),
+        idx: ptr, u: Math.random() * 2 - 1, v: Math.random(),
+        angle: Math.random() * Math.PI * 2, color: c, seed: Math.random(),
+        scatter: new THREE.Vector3((Math.random() - 0.5) * 7, Math.random() * 6, (Math.random() - 0.5) * 7)
+      });
+      ptr++;
+    }
+
+    items.forEach((it, i) => {
+      flower.setColorAt(i, it.color);
+      mirror.setColorAt(i, it.color.clone().multiplyScalar(0.3));
+    });
+    flower.instanceColor.needsUpdate = mirror.instanceColor.needsUpdate = true;
+    scene.add(flower, mirror);
+
+    const grid = new THREE.PolarGridHelper(14, 16, 8, 64, 0x181826, 0x0e0e18);
+    scene.add(grid);
+
+    const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const dummy = new THREE.Object3D(), mDummy = new THREE.Object3D(), look = new THREE.Vector3();
+    let elapsed = 0, orbitActive = false;
+
+    const slider = document.getElementById('slider');
+    const timer = document.getElementById('timer');
+    document.getElementById('replay').onclick = () => { elapsed = 0; orbitActive = false; controls.enabled = false; };
+    slider.oninput = (e) => { elapsed = parseFloat(e.target.value); if (elapsed < 30) { orbitActive = false; controls.enabled = false; } };
+
+    function update(t, now) {
+      const stemH = THREE.MathUtils.lerp(0.55, 3.1, smooth(4.5, 10, t));
+      const leafG = smooth(5.5, 10.2, t);
+      const centerG = smooth(18.5, 23, t);
+      const sway = smooth(23, 25.5, t);
+      const topY = stemH;
+
+      for (let i = 0; i < TOTAL; i++) {
+        const it = items[i];
+        let pos = new THREE.Vector3(), norm = new THREE.Vector3(0, 1, 0), sc = 1;
+
+        if (it.type === 'stem') {
+          const y = it.v * stemH;
+          const bx = Math.sin(it.v * 2.6) * 0.2;
+          const r = THREE.MathUtils.lerp(0.11, 0.075, it.v);
+          pos.set(bx + Math.cos(it.angle) * r, y, Math.sin(it.angle) * r);
+          norm.set(Math.cos(it.angle), 0.1, Math.sin(it.angle)).normalize();
+          sc = smooth(0, 2.5, t + it.seed * 1.5);
+        } else if (it.type === 'center') {
+          const r = Math.sqrt((it.idx % 1600) / 1600) * 0.48 * (0.35 + 0.65 * centerG);
+          const th = it.idx * 2.39996 + now * 0.15 * sway;
+pos.set(Math.cos(th) * r, topY + (1 - r / 0.5) * 0.3 * centerG, Math.sin(th) * r);
+sc = smooth(16.5, 21, t);
+} else if (it.type === 'leaf') {
+const side = it.idx % 2 === 0 ? 0.6 : 3.75;
+const w = Math.sin(it.v * Math.PI) * 0.52 * leafG;
+pos.set(it.u * w, Math.sin(it.v * 2.3) * 0.3 * leafG, it.v * 1.6 * leafG);
+pos.applyAxisAngle(new THREE.Vector3(0, 1, 0), side);
+pos.y += topY * (it.idx % 2 === 0 ? 0.4 : 0.65);
+sc = leafG;
+} else {
+const lr = it.l / (layers - 1);
+const stag = (it.p / it.count) * 1.2;
+const open = lr > 0.45
+? smooth(10 + (1 - lr) * 4 + stag, 15.8 + stag, t)
+: smooth(16 + (0.45 - lr) * 5 + stag * 0.6, 22.6, t);
+const wProf = Math.sin(Math.pow(it.v, 0.72) * Math.PI) * (0.42 + 0.55 * lr);
+const pH = 1.45 + lr * 1.15;
+pos.set(it.u * wProf, it.v * pH, -Math.pow(it.u, 2) * (0.48 - 0.18 * open) - Math.sin(it.v * Math.PI) * 0.22);
+const tilt = THREE.MathUtils.lerp(0.08 + lr * 0.16, 0.24 + Math.pow(lr, 0.85) * 1.18, open) + Math.sin(now * 1.3 + it.l) * 0.025 * sway;
+pos.applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt);
+pos.z += 0.08 + lr * 0.28 * (0.35 + 0.65 * open);
+pos.applyAxisAngle(new THREE.Vector3(0, 1, 0), it.angle);
+const bScale = THREE.MathUtils.lerp(0.42, 1.0, smooth(4.5, 11, t));
+pos.multiplyScalar(bScale).y += topY;
+norm.set(it.u * 0.6, -0.2 + it.v * 0.35, 1).normalize().applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt).applyAxisAngle(new THREE.Vector3(0, 1, 0), it.angle);
+sc = THREE.MathUtils.lerp(0.55, 1.0, bScale) * smooth(0.2, 3.8, t + it.seed * 2);
+}
+const g = smooth(it.seed * 1.8, 4.8, t);
+if (g < 1) pos.lerpVectors(it.scatter, pos, g);
+dummy.position.copy(pos);
+dummy.lookAt(look.copy(pos).add(norm));
+dummy.scale.setScalar(Math.max(0.0001, sc));
+dummy.updateMatrix();
+flower.setMatrixAt(i, dummy.matrix);
+mDummy.position.set(pos.x, -pos.y, pos.z);
+mDummy.lookAt(look.set(pos.x + norm.x, -(pos.y + norm.y), pos.z + norm.z));
+mDummy.scale.setScalar(Math.max(0.0001, sc));
+mDummy.updateMatrix();
+mirror.setMatrixAt(i, mDummy.matrix);
+}
+flower.instanceMatrix.needsUpdate = mirror.instanceMatrix.needsUpdate = true;
+if (!orbitActive) {
+if (t < 5) {
+const p = smooth(0, 5, t);
+camera.position.set(Math.sin(p * 0.8) * 2.4, 0.85, 2.4);
+controls.target.set(0, 0.55, 0);
+} else if (t < 10) {
+const p = smooth(5, 10, t);
+camera.position.set(Math.sin(0.8 + p * 1.1) * 3.1, THREE.MathUtils.lerp(0.85, 3.3, p), 3.1);
+controls.target.set(0, topY, 0);
+} else if (t < 27) {
+const p = smooth(10, 27, t);
+const ang = 1.9 + p * Math.PI * 1.7;
+camera.position.set(Math.sin(ang) * 3.6, topY + 0.9, Math.cos(ang) * 3.6);
+controls.target.set(0, topY + 0.2, 0);
+} else if (t < 30) {
+const p = smooth(27, 30, t);
+camera.position.lerpVectors(new THREE.Vector3(Math.sin(7.24) * 3.6, topY + 0.9, Math.cos(7.24) * 3.6), new THREE.Vector3(0, 2.35, 8.8), p);
+controls.target.lerpVectors(new THREE.Vector3(0, topY + 0.2, 0), new THREE.Vector3(0, 0.65, 0), p);
+} else {
+orbitActive = true;
+controls.enabled = true;
+}
+camera.lookAt(controls.target);
+}
+}
+    // --- On-Hover Language Inspector ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-99, -99);
+    const tooltip = document.getElementById('tooltip');
+    let lastMouseEvent = null;
+
+    window.addEventListener('pointermove', (e) => {
+      lastMouseEvent = e;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      tooltip.style.left = `${e.clientX}px`;
+      tooltip.style.top = `${e.clientY}px`;
+    });
+
+    function checkHover() {
+      if (!lastMouseEvent) return;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(flower, false);
+      if (hits.length > 0 && hits[0].instanceId !== undefined) {
+        const [phrase, lang] = LANGUAGE_DATA[hits[0].instanceId % LANGUAGE_DATA.length];
+        tooltip.innerHTML = `<div class="phrase">${phrase}</div><div class="lang">${lang}</div>`;
+        tooltip.style.display = 'block';
+      } else {
+        tooltip.style.display = 'none';
+      }
+    }
+
+    let prev = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      elapsed += Math.min((now - prev) / 1000, 0.1);
+      prev = now;
+      const disp = Math.min(elapsed, 30);
+      slider.value = disp.toFixed(2);
+      timer.textContent = disp.toFixed(1) + 's / 30.0s';
+      update(elapsed, now * 0.001);
+            update(elapsed, now * 0.001);
+      checkHover();
+      if (orbitActive) controls.update();
+      if (orbitActive) controls.update();
+      renderer.render(scene, camera);
+    }
+    window.onresize = () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
+
